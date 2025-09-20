@@ -30,16 +30,6 @@ const HomePage: React.FC = () => {
 
   const handleCreateLobby = async () => {
     setError('');
-    
-    if (!playerName.trim()) {
-      setError('Please enter a player name');
-      return;
-    }
-
-    if (!validateName(playerName)) {
-      setError('Player name can only contain letters (a-z, A-Z)');
-      return;
-    }
 
     setIsLoading(true);
     
@@ -48,18 +38,11 @@ const HomePage: React.FC = () => {
       const hostId = Math.floor(Math.random() * 1000000);
       const lobby = await lobbyApi.createLobby({ hostId, maxSeats });
       
-      // Join the lobby as the host
-      await playerApi.joinLobby({
-        lobbyCode: lobby.code,
-        name: playerName,
-        color: selectedColor
-      });
-      
       // Navigate to the lobby page
       navigate(`/lobby/${lobby.code}`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error creating lobby:', error);
-      setError(error.response?.data?.message || 'Failed to create lobby. Please try again.');
+      setError((error as any)?.response?.data?.message || 'Failed to create lobby. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -103,14 +86,14 @@ const HomePage: React.FC = () => {
       
       // Navigate to the lobby page
       navigate(`/lobby/${lobbyCode}`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error joining lobby:', error);
-      if (error.response?.status === 404) {
+      if ((error as any)?.response?.status === 404) {
         setError('Lobby not found. Please check the lobby code.');
-      } else if (error.response?.status === 400) {
+      } else if ((error as any)?.response?.status === 400) {
         setError('Lobby is full or closed. Please try another lobby.');
       } else {
-        setError(error.response?.data?.message || 'Failed to join lobby. Please try again.');
+        setError((error as any)?.response?.data?.message || 'Failed to join lobby. Please try again.');
       }
     } finally {
       setIsLoading(false);

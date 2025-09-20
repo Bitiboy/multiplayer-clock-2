@@ -22,10 +22,14 @@ class PlayerController(
             return ResponseEntity.badRequest().build()
         }
         
-        val seatNumber = lobbyService.getNextAvailableSeat(lobby.id)
-        val player = playerService.createPlayer(lobby, request.name, request.color, seatNumber)
-        
-        return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        try {
+            val seatNumber = lobbyService.getNextAvailableSeat(lobby.id)
+            val player = playerService.createPlayer(lobby, request.name, request.color, seatNumber)
+            
+            return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
     
     @PutMapping("/{playerId}/name")
@@ -33,8 +37,12 @@ class PlayerController(
         @PathVariable playerId: Long,
         @RequestBody request: UpdateNameRequest
     ): ResponseEntity<PlayerResponse> {
-        val player = playerService.updatePlayerName(playerId, request.name)
-        return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        try {
+            val player = playerService.updatePlayerName(playerId, request.name)
+            return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
     
     @PutMapping("/{playerId}/color")
@@ -42,8 +50,12 @@ class PlayerController(
         @PathVariable playerId: Long,
         @RequestBody request: UpdateColorRequest
     ): ResponseEntity<PlayerResponse> {
-        val player = playerService.updatePlayerColor(playerId, request.color)
-        return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        try {
+            val player = playerService.updatePlayerColor(playerId, request.color)
+            return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
     
     @PutMapping("/{playerId}/ready")
@@ -51,8 +63,12 @@ class PlayerController(
         @PathVariable playerId: Long,
         @RequestBody request: UpdateReadyRequest
     ): ResponseEntity<PlayerResponse> {
-        val player = playerService.updatePlayerReadyStatus(playerId, request.isReady)
-        return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        try {
+            val player = playerService.updatePlayerReadyStatus(playerId, request.isReady)
+            return ResponseEntity.ok(PlayerResponse.fromPlayer(player))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
     
     @DeleteMapping("/{playerId}")
@@ -60,12 +76,47 @@ class PlayerController(
         playerService.removePlayer(playerId)
         return ResponseEntity.ok().build()
     }
+    
+    @DeleteMapping("/{playerId}/kick")
+    fun kickPlayer(
+        @PathVariable playerId: Long,
+        @RequestHeader("hostId") hostId: Long
+    ): ResponseEntity<Void> {
+        try {
+            playerService.kickPlayer(hostId, playerId)
+            return ResponseEntity.ok().build()
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
+    }
+    
+    @DeleteMapping("/{playerId}/leave")
+    fun leavePlayer(@PathVariable playerId: Long): ResponseEntity<Void> {
+        try {
+            playerService.leavePlayer(playerId)
+            return ResponseEntity.ok().build()
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
+    }
+    
+    @GetMapping("/colors/{lobbyId}")
+    fun getAvailableColors(@PathVariable lobbyId: Long): ResponseEntity<List<String>> {
+        try {
+            val lobby = lobbyService.getLobbyById(lobbyId)
+                ?: return ResponseEntity.notFound().build()
+            val colors = playerService.getAvailableColors(lobby)
+            return ResponseEntity.ok(colors)
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
+    }
 }
 
 data class JoinLobbyRequest(
     val lobbyCode: String,
-    val name: String,
-    val color: String
+    val name: String?,
+    val color: String?
 )
 
 data class UpdateNameRequest(

@@ -4,6 +4,7 @@ export interface Player {
   color: string;
   isReady: boolean;
   seatNumber: number;
+  lobbyId?: number;
 }
 
 export interface Lobby {
@@ -24,8 +25,8 @@ export interface CreateLobbyRequest {
 
 export interface JoinLobbyRequest {
   lobbyCode: string;
-  name: string;
-  color: string;
+  name?: string;
+  color?: string;
 }
 
 export interface GameSettingsRequest {

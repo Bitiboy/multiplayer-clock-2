@@ -19,6 +19,9 @@ class LobbyController(
     @PostMapping
     fun createLobby(@RequestBody request: CreateLobbyRequest): ResponseEntity<LobbyResponse> {
         val lobby = lobbyService.createLobby(request.hostId, request.maxSeats)
+        // Create the host player in seat 1
+        playerService.createHostPlayer(lobby, request.hostId)
+        
         return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
     }
     
@@ -31,34 +34,80 @@ class LobbyController(
     }
     
     @PutMapping("/{lobbyId}/seats/add")
-    fun addSeat(@PathVariable lobbyId: Long): ResponseEntity<LobbyResponse> {
-        val lobby = lobbyService.addSeat(lobbyId)
-        return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+    fun addSeat(
+        @PathVariable lobbyId: Long,
+        @RequestHeader("hostId") hostId: Long
+    ): ResponseEntity<LobbyResponse> {
+        try {
+            val lobby = lobbyService.addSeat(lobbyId, hostId)
+            return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
     
     @PutMapping("/{lobbyId}/seats/remove")
-    fun removeSeat(@PathVariable lobbyId: Long): ResponseEntity<LobbyResponse> {
-        val lobby = lobbyService.removeSeat(lobbyId)
-        return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+    fun removeSeat(
+        @PathVariable lobbyId: Long,
+        @RequestHeader("hostId") hostId: Long
+    ): ResponseEntity<LobbyResponse> {
+        try {
+            val lobby = lobbyService.removeSeat(lobbyId, hostId)
+            return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
+    }
+    
+    @GetMapping("/{lobbyId}/can-remove-seat")
+    fun canRemoveSeat(@PathVariable lobbyId: Long): ResponseEntity<Map<String, Boolean>> {
+        val canRemove = lobbyService.canRemoveSeat(lobbyId)
+        return ResponseEntity.ok(mapOf("canRemove" to canRemove))
     }
     
     @PutMapping("/{lobbyId}/settings")
     fun updateGameSettings(
         @PathVariable lobbyId: Long,
+        @RequestHeader("hostId") hostId: Long,
         @RequestBody request: GameSettingsRequest
     ): ResponseEntity<LobbyResponse> {
-        val lobby = lobbyService.updateGameSettings(
-            lobbyId, 
-            request.totalTimeMinutes, 
-            request.timeIncrementSeconds
-        )
-        return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+        try {
+            val lobby = lobbyService.updateGameSettings(
+                lobbyId, 
+                hostId,
+                request.totalTimeMinutes, 
+                request.timeIncrementSeconds
+            )
+            return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
     
     @PostMapping("/{lobbyId}/start")
-    fun startGame(@PathVariable lobbyId: Long): ResponseEntity<LobbyResponse> {
-        val lobby = lobbyService.startGame(lobbyId)
-        return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+    fun startGame(
+        @PathVariable lobbyId: Long,
+        @RequestHeader("hostId") hostId: Long
+    ): ResponseEntity<LobbyResponse> {
+        try {
+            val lobby = lobbyService.startGame(lobbyId, hostId)
+            return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
+    }
+    
+    @DeleteMapping("/{lobbyId}")
+    fun closeLobby(
+        @PathVariable lobbyId: Long,
+        @RequestHeader("hostId") hostId: Long
+    ): ResponseEntity<Void> {
+        try {
+            lobbyService.closeLobby(lobbyId, hostId)
+            return ResponseEntity.ok().build()
+        } catch (e: IllegalArgumentException) {
+            return ResponseEntity.badRequest().build()
+        }
     }
 }
 

@@ -31,9 +31,14 @@ class LobbyService(
         return lobbyRepository.findById(id).orElse(null)
     }
     
-    fun addSeat(lobbyId: Long): Lobby {
+    fun addSeat(lobbyId: Long, hostId: Long): Lobby {
         val lobby = lobbyRepository.findById(lobbyId)
             .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        // Verify that the requestor is the host
+        if (lobby.hostId != hostId) {
+            throw IllegalArgumentException("Only the host can add seats")
+        }
         
         if (lobby.maxSeats >= 10) {
             throw IllegalArgumentException("Maximum seats limit reached")
@@ -43,17 +48,22 @@ class LobbyService(
         return lobbyRepository.save(updatedLobby)
     }
     
-    fun removeSeat(lobbyId: Long): Lobby {
+    fun removeSeat(lobbyId: Long, hostId: Long): Lobby {
         val lobby = lobbyRepository.findById(lobbyId)
             .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        // Verify that the requestor is the host
+        if (lobby.hostId != hostId) {
+            throw IllegalArgumentException("Only the host can remove seats")
+        }
         
         if (lobby.maxSeats <= 2) {
             throw IllegalArgumentException("Minimum seats limit reached")
         }
         
-        // Check if there are players in the last seat
-        val playersInLastSeat = playerRepository.findByLobbyIdAndSeatNumberGreaterThan(lobbyId, lobby.maxSeats - 1)
-        if (playersInLastSeat.isNotEmpty()) {
+        // Check if there are players in seats that would be removed
+        val playersInLastSeat = playerRepository.findByLobbyIdAndSeatNumber(lobbyId, lobby.maxSeats)
+        if (playersInLastSeat != null) {
             throw IllegalArgumentException("Cannot remove seat with players")
         }
         
@@ -61,9 +71,14 @@ class LobbyService(
         return lobbyRepository.save(updatedLobby)
     }
     
-    fun updateGameSettings(lobbyId: Long, totalTimeMinutes: Int, timeIncrementSeconds: Int): Lobby {
+    fun updateGameSettings(lobbyId: Long, hostId: Long, totalTimeMinutes: Int, timeIncrementSeconds: Int): Lobby {
         val lobby = lobbyRepository.findById(lobbyId)
             .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        // Verify that the requestor is the host
+        if (lobby.hostId != hostId) {
+            throw IllegalArgumentException("Only the host can update game settings")
+        }
         
         val updatedLobby = lobby.copy(
             totalTimeMinutes = totalTimeMinutes,
@@ -72,9 +87,14 @@ class LobbyService(
         return lobbyRepository.save(updatedLobby)
     }
     
-    fun startGame(lobbyId: Long): Lobby {
+    fun startGame(lobbyId: Long, hostId: Long): Lobby {
         val lobby = lobbyRepository.findById(lobbyId)
             .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        // Verify that the requestor is the host
+        if (lobby.hostId != hostId) {
+            throw IllegalArgumentException("Only the host can start the game")
+        }
         
         val players = playerRepository.findByLobbyId(lobbyId)
         val allPlayersReady = players.isNotEmpty() && players.all { it.isReady }
@@ -91,7 +111,10 @@ class LobbyService(
         val players = playerRepository.findByLobbyId(lobbyId)
         val occupiedSeats = players.map { it.seatNumber }.toSet()
         
-        for (seatNumber in 1..10) {
+        val lobby = lobbyRepository.findById(lobbyId)
+            .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        for (seatNumber in 1..lobby.maxSeats) {
             if (!occupiedSeats.contains(seatNumber)) {
                 return seatNumber
             }
@@ -107,7 +130,31 @@ class LobbyService(
         return players.size < lobby.maxSeats
     }
     
-    fun closeLobby(lobbyId: Long) {
+    fun canRemoveSeat(lobbyId: Long): Boolean {
+        val lobby = lobbyRepository.findById(lobbyId)
+            .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        if (lobby.maxSeats <= 2) return false
+        
+        val players = playerRepository.findByLobbyId(lobbyId)
+        val openSeats = lobby.maxSeats - players.size
+        
+        return openSeats > 0
+    }
+    
+    fun closeLobby(lobbyId: Long, hostId: Long) {
+        val lobby = lobbyRepository.findById(lobbyId)
+            .orElseThrow { IllegalArgumentException("Lobby not found") }
+        
+        // Verify that the requestor is the host
+        if (lobby.hostId != hostId) {
+            throw IllegalArgumentException("Only the host can close the lobby")
+        }
+        
+        // Delete all players first
+        playerRepository.deleteAll(playerRepository.findByLobbyId(lobbyId))
+        
+        // Then delete the lobby
         lobbyRepository.deleteById(lobbyId)
     }
     
