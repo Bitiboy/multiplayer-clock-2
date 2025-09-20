@@ -1,16 +1,16 @@
 package com.multiplayerclock.lobby
 
-import com.multiplayerclock.player.Player
+import com.multiplayerclock.game.GameService
 import com.multiplayerclock.player.PlayerRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.*
 
 @Service
 @Transactional
 class LobbyService(
     private val lobbyRepository: LobbyRepository,
-    private val playerRepository: PlayerRepository
+    private val playerRepository: PlayerRepository,
+    private val gameService: GameService
 ) {
     
     fun createLobby(hostId: Long, maxSeats: Int = 2): Lobby {
@@ -61,10 +61,11 @@ class LobbyService(
             throw IllegalArgumentException("Minimum seats limit reached")
         }
         
-        // Check if there are players in seats that would be removed
-        val playersInLastSeat = playerRepository.findByLobbyIdAndSeatNumber(lobbyId, lobby.maxSeats)
-        if (playersInLastSeat != null) {
-            throw IllegalArgumentException("Cannot remove seat with players")
+        val players = playerRepository.findByLobbyId(lobbyId)
+        val openSeats = lobby.maxSeats - players.size
+        
+        if (openSeats <= 0) {
+            throw IllegalArgumentException("Cannot remove seat with players in it")
         }
         
         val updatedLobby = lobby.copy(maxSeats = lobby.maxSeats - 1)
@@ -104,7 +105,12 @@ class LobbyService(
         }
         
         val updatedLobby = lobby.copy(isGameStarted = true)
-        return lobbyRepository.save(updatedLobby)
+        val savedLobby = lobbyRepository.save(updatedLobby)
+        
+        // Create the game
+        gameService.createGame(savedLobby)
+        
+        return savedLobby
     }
     
     fun getNextAvailableSeat(lobbyId: Long): Int {
@@ -151,25 +157,17 @@ class LobbyService(
             throw IllegalArgumentException("Only the host can close the lobby")
         }
         
-        // Delete all players first
-        playerRepository.deleteAll(playerRepository.findByLobbyId(lobbyId))
-        
-        // Then delete the lobby
         lobbyRepository.deleteById(lobbyId)
     }
     
     private fun generateUniqueLobbyCode(): String {
+        val characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
         var code: String
         do {
-            code = generateRandomCode()
-        } while (lobbyRepository.existsByCode(code))
+            code = (1..6)
+                .map { characters.random() }
+                .joinToString("")
+        } while (lobbyRepository.findByCode(code) != null)
         return code
-    }
-    
-    private fun generateRandomCode(): String {
-        val chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-        return (1..6)
-            .map { chars[Random().nextInt(chars.length)] }
-            .joinToString("")
     }
 }

@@ -7,7 +7,10 @@ import type {
   GameSettingsRequest,
   UpdateNameRequest,
   UpdateColorRequest,
-  UpdateReadyRequest
+  UpdateReadyRequest,
+  Game,
+  GameState,
+  CurrentPlayer
 } from '../types';
 
 const API_BASE_URL = 'http://localhost:8080/api';
@@ -79,4 +82,35 @@ export const playerApi = {
   
   getAvailableColors: (lobbyId: number): Promise<string[]> => 
     api.get(`/players/colors/${lobbyId}`).then(res => res.data)
+};
+
+export const gameApi = {
+  startGame: (lobbyId: number, hostId: number): Promise<Game> => 
+    api.post(`/games/start/${lobbyId}`, {}, { 
+      headers: { hostId: hostId.toString() } 
+    }).then(res => res.data),
+  
+  getGameByLobbyId: (lobbyId: number): Promise<Game> => 
+    api.get(`/games/lobby/${lobbyId}`).then(res => res.data),
+  
+  getGameStates: (gameId: number): Promise<GameState[]> => 
+    api.get(`/games/${gameId}/states`).then(res => res.data),
+  
+  getCurrentPlayer: (gameId: number): Promise<CurrentPlayer> => 
+    api.get(`/games/${gameId}/current-player`).then(res => res.data),
+  
+  endTurn: (gameId: number, playerId: number): Promise<Game> => 
+    api.post(`/games/${gameId}/end-turn`, {}, { 
+      headers: { playerId: playerId.toString() } 
+    }).then(res => res.data),
+  
+  updateTime: (gameId: number, playerId: number, remainingTimeSeconds: number): Promise<void> => 
+    api.put(`/games/${gameId}/time`, { remainingTimeSeconds }, { 
+      headers: { playerId: playerId.toString() } 
+    }).then(res => res.data),
+  
+  endGame: (gameId: number, hostId: number): Promise<void> => 
+    api.post(`/games/${gameId}/end`, {}, { 
+      headers: { hostId: hostId.toString() } 
+    }).then(res => res.data)
 };

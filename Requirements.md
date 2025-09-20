@@ -87,3 +87,10 @@ SO THAT they will suit the gameplay we want.
 
 The host should be able to set the total amount of time each player gets to play the game.
 The host should be able to set the time increment added to a player's at the end of his turn.
+
+## Gameplay Requirements
+
+### Start Game
+On the GamePage, show all player clocks.
+When the game starts, start player 1's clock.
+Make it clear to all players that it is player 1's turn.

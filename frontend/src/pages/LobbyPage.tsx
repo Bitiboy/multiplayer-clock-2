@@ -44,7 +44,6 @@ import {
   RadioButtonUnchecked as NotReadyIcon,
   Settings as SettingsIcon,
   Group as GroupIcon,
-  Timer as TimerIcon,
   Palette as PaletteIcon
 } from '@mui/icons-material';
 import { lobbyApi, playerApi } from '../services/api';
@@ -342,7 +341,7 @@ const LobbyPage: React.FC = () => {
                     onClick={handleStartGame}
                     size="large"
                   >
-                    Start Game
+                    Start Match
                   </Button>
                 )}
               </>
@@ -519,7 +518,7 @@ const LobbyPage: React.FC = () => {
                   {/* Ready Status */}
                   <Button
                     variant={currentPlayer.isReady ? "contained" : "outlined"}
-                    color={currentPlayer.isReady ? "success" : "default"}
+                    color={currentPlayer.isReady ? "success" : "primary"}
                     startIcon={currentPlayer.isReady ? <ReadyIcon /> : <NotReadyIcon />}
                     onClick={handleReadyToggle}
                     fullWidth

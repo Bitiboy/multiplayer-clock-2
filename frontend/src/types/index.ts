@@ -60,3 +60,30 @@ export const ANIMALS = [
   'Tiger', 'Eagle', 'Wolf', 'Lion', 'Fox', 'Bear', 'Hawk', 'Panther',
   'Falcon', 'Lynx', 'Raven', 'Cobra', 'Shark', 'Rhino', 'Buffalo', 'Stag'
 ];
+
+export interface Game {
+  id: number;
+  lobbyId: number;
+  currentPlayerId: number;
+  totalTimeMinutes: number;
+  timeIncrementSeconds: number;
+  isActive: boolean;
+  startedAt: string;
+}
+
+export interface GameState {
+  id: number;
+  gameId: number;
+  playerId: number;
+  remainingTimeSeconds: number;
+  isActive: boolean;
+  turnStartedAt?: string;
+}
+
+export interface CurrentPlayer {
+  playerId: number;
+  playerName: string;
+  seatNumber: number;
+  remainingTimeSeconds: number;
+  turnStartedAt?: string;
+}
