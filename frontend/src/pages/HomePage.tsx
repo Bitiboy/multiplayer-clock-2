@@ -1,27 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { lobbyApi, playerApi } from '../services/api';
-import { PRESET_COLORS, ADJECTIVES, ANIMALS } from '../types';
+import { PRESET_COLORS } from '../types';
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [lobbyCode, setLobbyCode] = useState('');
-  const [playerName, setPlayerName] = useState('');
   const [selectedColor, setSelectedColor] = useState(PRESET_COLORS[0]);
   const [maxSeats, setMaxSeats] = useState(4);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-
-  const generateRandomName = () => {
-    const adjective = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
-    const animal = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
-    return `${adjective}${animal}`;
-  };
-
-  const validateName = (name: string): boolean => {
-    // Names should accept only characters [a-zA-Z]
-    return /^[a-zA-Z]+$/.test(name);
-  };
 
   const validateLobbyCode = (code: string): boolean => {
     // Lobby code should be exactly 6 characters
@@ -38,6 +26,9 @@ const HomePage: React.FC = () => {
       const hostId = Math.floor(Math.random() * 1000000);
       const lobby = await lobbyApi.createLobby({ hostId, maxSeats });
       
+      // Store hostId so the user is recognized as the host
+      localStorage.setItem('hostId', hostId.toString());
+      
       // Navigate to the lobby page
       navigate(`/lobby/${lobby.code}`);
     } catch (error: unknown) {
@@ -51,18 +42,13 @@ const HomePage: React.FC = () => {
   const handleJoinLobby = async () => {
     setError('');
     
-    if (!lobbyCode.trim() || !playerName.trim()) {
-      setError('Please enter both lobby code and player name');
+    if (!lobbyCode.trim()) {
+      setError('Please enter a lobby code');
       return;
     }
 
     if (!validateLobbyCode(lobbyCode)) {
       setError('Lobby code must be exactly 6 characters');
-      return;
-    }
-
-    if (!validateName(playerName)) {
-      setError('Player name can only contain letters (a-z, A-Z)');
       return;
     }
 
@@ -77,12 +63,14 @@ const HomePage: React.FC = () => {
         return;
       }
       
-      // Join the lobby
-      await playerApi.joinLobby({
+      // Join the lobby - backend will automatically generate name and color if not provided
+      const player = await playerApi.joinLobby({
         lobbyCode,
-        name: playerName,
-        color: selectedColor
+        color: selectedColor // Optional: backend will generate if not provided
       });
+      
+      // Store the player information to access the generated name
+      localStorage.setItem('currentPlayer', JSON.stringify(player));
       
       // Navigate to the lobby page
       navigate(`/lobby/${lobbyCode}`);
@@ -108,35 +96,10 @@ const HomePage: React.FC = () => {
         </h1>
 
         <div className="space-y-6">
-          {/* Player Name Section */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Player Name
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={playerName}
-                onChange={(e) => setPlayerName(e.target.value)}
-                placeholder="Enter your name"
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                disabled={isLoading}
-              />
-              <button
-                onClick={() => setPlayerName(generateRandomName())}
-                className="px-3 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition-colors disabled:opacity-50"
-                disabled={isLoading}
-              >
-                Random
-              </button>
-            </div>
-            <p className="text-xs text-gray-500 mt-1">Only letters (a-z, A-Z) allowed</p>
-          </div>
-
           {/* Color Selection */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Color
+              Preferred Color (Optional)
             </label>
             <div className="flex flex-wrap gap-2">
               {PRESET_COLORS.map((color) => (
@@ -151,6 +114,7 @@ const HomePage: React.FC = () => {
                 />
               ))}
             </div>
+            <p className="text-xs text-gray-500 mt-1">A random color will be assigned if this one is taken</p>
           </div>
 
           {/* Create Lobby Section */}
@@ -182,6 +146,7 @@ const HomePage: React.FC = () => {
             >
               {isLoading ? 'Creating...' : 'Create New Lobby'}
             </button>
+            <p className="text-xs text-gray-500 mt-2 text-center">You'll be assigned a random name automatically</p>
           </div>
 
           {/* Join Lobby Section */}
@@ -207,6 +172,7 @@ const HomePage: React.FC = () => {
               </button>
             </div>
             <p className="text-xs text-gray-500 mt-1">Enter the 6-character lobby code</p>
+            <p className="text-xs text-gray-500 mt-1">You'll be assigned a random name automatically</p>
           </div>
 
           {/* Error Message */}

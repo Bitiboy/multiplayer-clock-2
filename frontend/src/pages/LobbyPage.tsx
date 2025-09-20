@@ -31,9 +31,10 @@ const LobbyPage: React.FC = () => {
   
   const intervalRef = useRef<number | null>(null);
 
-  // Generate a mock hostId for demo purposes (in real app, this would come from auth)
-  const hostId = useRef(Math.floor(Math.random() * 1000000)).current;
-
+  // Get hostId from localStorage or generate a new one
+  const hostId = useRef(
+    parseInt(localStorage.getItem("hostId") || "0") || Math.floor(Math.random() * 1000000)
+  ).current;
   useEffect(() => {
     if (lobbyId) {
       // Load current player from localStorage
