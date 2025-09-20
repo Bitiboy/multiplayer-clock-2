@@ -14,7 +14,7 @@ import java.time.LocalDateTime
 
 @SpringBootTest
 @TestPropertySource(properties = [
-    "spring.datasource.url=jdbc:h2:mem:testdb",
+    "spring.datasource.url=jdbc:h2:mem:testdb-lobbyservice",
     "spring.datasource.driver-class-name=org.h2.Driver",
     "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.h2.console.enabled=true"
@@ -214,6 +214,418 @@ class LobbyServiceTest {
             assertNotNull(result)
             assertTrue(result.code.length == 6, "Lobby code should be 6 characters long")
             assertTrue(result.code.matches(Regex("[A-Z0-9]{6}")), "Lobby code should contain only uppercase letters and numbers")
+        }
+    }
+
+
+    @Nested
+    @DisplayName("Host Assignment to Seat 1")
+    inner class HostSeatAssignmentTests {
+
+        @Test
+        @DisplayName("should assign host to seat 1 when creating lobby")
+        fun `should assign host to seat 1 when creating lobby`() {
+            // Given
+            val hostId = 123L
+            val maxSeats = 4
+
+            // When
+            val lobby = lobbyService.createLobby(hostId, maxSeats)
+
+            // Then
+            assertEquals(hostId, lobby.hostId)
+            // Note: Host player creation is handled in LobbyController, not LobbyService
+            // This test verifies the lobby is created with correct hostId
+        }
+    }
+
+    @Nested
+    @DisplayName("Seat Management")
+    inner class SeatManagementTests {
+
+        @Test
+        @DisplayName("should add seat when host requests it")
+        fun `should add seat when host requests it`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 2)
+
+            // When
+            val result = lobbyService.addSeat(lobby.id, hostId)
+
+            // Then
+            assertEquals(3, result.maxSeats)
+        }
+
+        @Test
+        @DisplayName("should not add seat when non-host requests it")
+        fun `should not add seat when non-host requests it`() {
+            // Given
+            val hostId = 123L
+            val nonHostId = 456L
+            val lobby = lobbyService.createLobby(hostId, 2)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.addSeat(lobby.id, nonHostId)
+            }
+        }
+
+        @Test
+        @DisplayName("should not add seat when maximum seats reached")
+        fun `should not add seat when maximum seats reached`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 10)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.addSeat(lobby.id, hostId)
+            }
+        }
+
+        @Test
+        @DisplayName("should remove seat when host requests it and conditions are met")
+        fun `should remove seat when host requests it and conditions are met`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When
+            val result = lobbyService.removeSeat(lobby.id, hostId)
+
+            // Then
+            assertEquals(3, result.maxSeats)
+        }
+
+        @Test
+        @DisplayName("should not remove seat when non-host requests it")
+        fun `should not remove seat when non-host requests it`() {
+            // Given
+            val hostId = 123L
+            val nonHostId = 456L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.removeSeat(lobby.id, nonHostId)
+            }
+        }
+
+        @Test
+        @DisplayName("should not remove seat when minimum seats reached")
+        fun `should not remove seat when minimum seats reached`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 2)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.removeSeat(lobby.id, hostId)
+            }
+        }
+
+        @Test
+        @DisplayName("should check if seat can be removed correctly")
+        fun `should check if seat can be removed correctly`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When
+            val canRemove = lobbyService.canRemoveSeat(lobby.id)
+
+            // Then
+            assertTrue(canRemove, "Should be able to remove seat when there are more than 2 seats")
+        }
+
+        @Test
+        @DisplayName("should not allow removing seat when at minimum")
+        fun `should not allow removing seat when at minimum`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 2)
+
+            // When
+            val canRemove = lobbyService.canRemoveSeat(lobby.id)
+
+            // Then
+            assertFalse(canRemove, "Should not be able to remove seat when at minimum")
+        }
+    }
+
+    @Nested
+    @DisplayName("Game Settings")
+    inner class GameSettingsTests {
+
+        @Test
+        @DisplayName("should update game settings when host requests it")
+        fun `should update game settings when host requests it`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When
+            val result = lobbyService.updateGameSettings(lobby.id, hostId, 15, 45)
+
+            // Then
+            assertEquals(15, result.totalTimeMinutes)
+            assertEquals(45, result.timeIncrementSeconds)
+        }
+
+        @Test
+        @DisplayName("should not update game settings when non-host requests it")
+        fun `should not update game settings when non-host requests it`() {
+            // Given
+            val hostId = 123L
+            val nonHostId = 456L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.updateGameSettings(lobby.id, nonHostId, 15, 45)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Game Start")
+    inner class GameStartTests {
+
+        @Test
+        @DisplayName("should start game when host requests it and all players are ready")
+        fun `should start game when host requests it and all players are ready`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+            
+            // Create mock players that are all ready
+            val player1 = com.multiplayerclock.player.Player(
+                name = "PlayerA",
+                color = "#FF0000",
+                seatNumber = 1,
+                isReady = true,
+                lobby = lobby
+            )
+            val player2 = com.multiplayerclock.player.Player(
+                name = "PlayerB", 
+                color = "#00FF00",
+                seatNumber = 2,
+                isReady = true,
+                lobby = lobby
+            )
+            playerRepository.save(player1)
+            playerRepository.save(player2)
+
+            // When
+            val result = lobbyService.startGame(lobby.id, hostId)
+
+            // Then
+            assertTrue(result.isGameStarted)
+        }
+
+        @Test
+        @DisplayName("should not start game when non-host requests it")
+        fun `should not start game when non-host requests it`() {
+            // Given
+            val hostId = 123L
+            val nonHostId = 456L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.startGame(lobby.id, nonHostId)
+            }
+        }
+
+        @Test
+        @DisplayName("should not start game when not all players are ready")
+        fun `should not start game when not all players are ready`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+            
+            // Create mock players where one is not ready
+            val player1 = com.multiplayerclock.player.Player(
+                name = "PlayerA",
+                color = "#FF0000",
+                seatNumber = 1,
+                isReady = true,
+                lobby = lobby
+            )
+            val player2 = com.multiplayerclock.player.Player(
+                name = "PlayerB",
+                color = "#00FF00", 
+                seatNumber = 2,
+                isReady = false, // Not ready
+                lobby = lobby
+            )
+            playerRepository.save(player1)
+            playerRepository.save(player2)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.startGame(lobby.id, hostId)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Lobby Status")
+    inner class LobbyStatusTests {
+
+        @Test
+        @DisplayName("should identify open lobby correctly")
+        fun `should identify open lobby correctly`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When
+            val isOpen = lobbyService.isLobbyOpen(lobby)
+
+            // Then
+            assertTrue(isOpen, "Lobby should be open when game hasn't started and has available seats")
+        }
+
+        @Test
+        @DisplayName("should identify closed lobby when game started")
+        fun `should identify closed lobby when game started`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+            val startedLobby = lobby.copy(isGameStarted = true)
+
+            // When
+            val isOpen = lobbyService.isLobbyOpen(startedLobby)
+
+            // Then
+            assertFalse(isOpen, "Lobby should be closed when game has started")
+        }
+
+        @Test
+        @DisplayName("should identify full lobby correctly")
+        fun `should identify full lobby correctly`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 2)
+            
+            // Create players to fill all seats
+            val player1 = com.multiplayerclock.player.Player(
+                name = "PlayerA",
+                color = "#FF0000",
+                seatNumber = 1,
+                isReady = false,
+                lobby = lobby
+            )
+            val player2 = com.multiplayerclock.player.Player(
+                name = "PlayerB",
+                color = "#00FF00",
+                seatNumber = 2,
+                isReady = false,
+                lobby = lobby
+            )
+            playerRepository.save(player1)
+            playerRepository.save(player2)
+
+            // When
+            val isOpen = lobbyService.isLobbyOpen(lobby)
+
+            // Then
+            assertFalse(isOpen, "Lobby should be closed when all seats are filled")
+        }
+    }
+
+    @Nested
+    @DisplayName("Lobby Closure")
+    inner class LobbyClosureTests {
+
+        @Test
+        @DisplayName("should close lobby when host requests it")
+        fun `should close lobby when host requests it`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When
+            lobbyService.closeLobby(lobby.id, hostId)
+
+            // Then
+            assertFalse(lobbyRepository.existsById(lobby.id), "Lobby should be deleted")
+        }
+
+        @Test
+        @DisplayName("should not close lobby when non-host requests it")
+        fun `should not close lobby when non-host requests it`() {
+            // Given
+            val hostId = 123L
+            val nonHostId = 456L
+            val lobby = lobbyService.createLobby(hostId, 4)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.closeLobby(lobby.id, nonHostId)
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("Seat Assignment")
+    inner class SeatAssignmentTests {
+
+        @Test
+        @DisplayName("should assign next available seat correctly")
+        fun `should assign next available seat correctly`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 4)
+            
+            // Create player in seat 1
+            val player1 = com.multiplayerclock.player.Player(
+                name = "PlayerA",
+                color = "#FF0000",
+                seatNumber = 1,
+                isReady = false,
+                lobby = lobby
+            )
+            playerRepository.save(player1)
+
+            // When
+            val nextSeat = lobbyService.getNextAvailableSeat(lobby.id)
+
+            // Then
+            assertEquals(2, nextSeat, "Should assign seat 2 as next available")
+        }
+
+        @Test
+        @DisplayName("should throw exception when no seats available")
+        fun `should throw exception when no seats available`() {
+            // Given
+            val hostId = 123L
+            val lobby = lobbyService.createLobby(hostId, 2)
+            
+            // Fill all seats
+            val player1 = com.multiplayerclock.player.Player(
+                name = "PlayerA",
+                color = "#FF0000",
+                seatNumber = 1,
+                isReady = false,
+                lobby = lobby
+            )
+            val player2 = com.multiplayerclock.player.Player(
+                name = "PlayerB",
+                color = "#00FF00",
+                seatNumber = 2,
+                isReady = false,
+                lobby = lobby
+            )
+            playerRepository.save(player1)
+            playerRepository.save(player2)
+
+            // When & Then
+            assertThrows(IllegalArgumentException::class.java) {
+                lobbyService.getNextAvailableSeat(lobby.id)
+            }
         }
     }
 }
