@@ -1,5 +1,52 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import {
+  Container,
+  Paper,
+  Typography,
+  TextField,
+  Button,
+  Box,
+  Alert,
+  Grid,
+  Card,
+  CardContent,
+  CardActions,
+  Chip,
+  IconButton,
+  Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Avatar,
+  Stack,
+  Divider,
+  CircularProgress,
+  Fab,
+  Badge
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  Remove as RemoveIcon,
+  Edit as EditIcon,
+  Save as SaveIcon,
+  Cancel as CancelIcon,
+  PlayArrow as PlayIcon,
+  Close as CloseIcon,
+  ExitToApp as LeaveIcon,
+  PersonRemove as KickIcon,
+  CheckCircle as ReadyIcon,
+  RadioButtonUnchecked as NotReadyIcon,
+  Settings as SettingsIcon,
+  Group as GroupIcon,
+  Timer as TimerIcon,
+  Palette as PaletteIcon
+} from '@mui/icons-material';
 import { lobbyApi, playerApi } from '../services/api';
 import type { Lobby, Player } from '../types';
 import { PRESET_COLORS } from '../types';
@@ -35,6 +82,7 @@ const LobbyPage: React.FC = () => {
   const hostId = useRef(
     parseInt(localStorage.getItem("hostId") || "0") || Math.floor(Math.random() * 1000000)
   ).current;
+
   useEffect(() => {
     if (lobbyId) {
       // Load current player from localStorage
@@ -62,16 +110,13 @@ const LobbyPage: React.FC = () => {
       localStorage.removeItem("hostId");
     };
   }, [lobbyId]);
+
   const fetchLobbyData = async () => {
     if (!lobbyId) return;
     
     try {
       const lobbyData = await lobbyApi.getLobbyByCode(lobbyId);
       setLobby(lobbyData);
-      setGameSettings({
-        totalTimeMinutes: lobbyData.totalTimeMinutes,
-        timeIncrementSeconds: lobbyData.timeIncrementSeconds
-      });
       
       // Create seats array
       const seatsArray: Seat[] = [];
@@ -85,19 +130,6 @@ const LobbyPage: React.FC = () => {
       }
       setSeats(seatsArray);
       
-      // Update current player with latest data from server
-      const storedPlayer = localStorage.getItem("currentPlayer");
-      if (storedPlayer) {
-        try {
-          const currentPlayerData = JSON.parse(storedPlayer);
-          const updatedPlayer = lobbyData.players.find(p => p.id === currentPlayerData.id);
-          if (updatedPlayer) {
-            setCurrentPlayer(updatedPlayer);
-          }
-        } catch (error) {
-          console.error("Error parsing stored player in fetchLobbyData:", error);
-        }
-      }      
       setError('');
     } catch (error: any) {
       console.error('Error fetching lobby data:', error);
@@ -231,335 +263,459 @@ const LobbyPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 to-purple-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading lobby...</div>
-      </div>
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Box display="flex" justifyContent="center" alignItems="center" minHeight="50vh">
+          <Stack alignItems="center" spacing={2}>
+            <CircularProgress size={60} />
+            <Typography variant="h6">Loading lobby...</Typography>
+          </Stack>
+        </Box>
+      </Container>
     );
   }
 
   if (error && !lobby) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 to-purple-900 flex items-center justify-center">
-        <div className="bg-white rounded-lg shadow-2xl p-8 max-w-md">
-          <h1 className="text-2xl font-bold text-red-600 mb-4">Error</h1>
-          <p className="text-gray-600 mb-4">{error}</p>
-          <button
+      <Container maxWidth="sm" sx={{ py: 4 }}>
+        <Paper elevation={8} sx={{ p: 4, textAlign: 'center' }}>
+          <Typography variant="h4" color="error" gutterBottom>
+            Error
+          </Typography>
+          <Typography variant="body1" color="text.secondary" paragraph>
+            {error}
+          </Typography>
+          <Button
+            variant="contained"
             onClick={() => navigate('/')}
-            className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+            size="large"
           >
             Back to Home
-          </button>
-        </div>
-      </div>
+          </Button>
+        </Paper>
+      </Container>
     );
   }
 
   if (!lobby) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 to-purple-900 p-4">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="bg-white rounded-lg shadow-2xl p-6 mb-6">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-800">
-                Lobby: {lobby.code}
-              </h1>
-              <p className="text-gray-600">
-                {lobby.players.length} / {lobby.maxSeats} players
-                {lobby.isGameStarted && <span className="text-green-600 ml-2">• Game Started</span>}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              {isHost ? (
-                <>
-                  <button
-                    onClick={handleCloseLobby}
-                    className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
-                  >
-                    Close Lobby
-                  </button>
-                  {canStartGame && (
-                    <button
-                      onClick={handleStartGame}
-                      className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-                    >
-                      Start Game
-                    </button>
-                  )}
-                </>
-              ) : (
-                <button
-                  onClick={handleLeaveLobby}
-                  className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      {/* Header */}
+      <Paper elevation={8} sx={{ p: 3, mb: 3, borderRadius: 3 }}>
+        <Box display="flex" justifyContent="space-between" alignItems="center">
+          <Box>
+            <Typography variant="h4" component="h1" gutterBottom>
+              Lobby: {lobby.code}
+            </Typography>
+            <Stack direction="row" spacing={2} alignItems="center">
+              <Chip
+                icon={<GroupIcon />}
+                label={`${lobby.players.length} / ${lobby.maxSeats} players`}
+                color="primary"
+                variant="outlined"
+              />
+              {lobby.isGameStarted && (
+                <Chip
+                  icon={<PlayIcon />}
+                  label="Game Started"
+                  color="success"
+                />
+              )}
+            </Stack>
+          </Box>
+          <Stack direction="row" spacing={2}>
+            {isHost ? (
+              <>
+                <Button
+                  variant="outlined"
+                  color="error"
+                  startIcon={<CloseIcon />}
+                  onClick={handleCloseLobby}
                 >
-                  Leave Lobby
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {error && (
-          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-            {error}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Seats Grid */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-lg shadow-2xl p-6">
-              <h2 className="text-2xl font-bold text-gray-800 mb-6">Seats</h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {seats.map((seat) => (
-                  <div
-                    key={seat.seatNumber}
-                    className={`border-2 rounded-lg p-4 text-center ${
-                      seat.isEmpty 
-                        ? 'border-gray-300 bg-gray-50' 
-                        : 'border-blue-500 bg-blue-50'
-                    }`}
+                  Close Lobby
+                </Button>
+                {canStartGame && (
+                  <Button
+                    variant="contained"
+                    color="success"
+                    startIcon={<PlayIcon />}
+                    onClick={handleStartGame}
+                    size="large"
                   >
-                    <div className="text-sm font-medium text-gray-600 mb-2">
-                      Seat {seat.seatNumber}
-                    </div>
-                    {seat.player ? (
-                      <div>
-                        <div
-                          className="w-8 h-8 rounded-full mx-auto mb-2 border-2 border-white shadow-md"
-                          style={{ backgroundColor: seat.player.color }}
-                        />
-                        <div className="font-medium text-gray-800">
-                          {seat.player.name}
-                        </div>
-                        <div className="text-sm text-gray-600">
-                          {seat.player.isReady ? (
-                            <span className="text-green-600">✓ Ready</span>
-                          ) : (
-                            <span className="text-gray-500">Not Ready</span>
-                          )}
-                        </div>
-                        {isHost && seat.player.seatNumber !== 1 && (
-                          <button
-                            onClick={() => handleKickPlayer(seat.player!.id)}
-                            className="mt-2 px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600"
+                    Start Game
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Button
+                variant="outlined"
+                startIcon={<LeaveIcon />}
+                onClick={handleLeaveLobby}
+              >
+                Leave Lobby
+              </Button>
+            )}
+          </Stack>
+        </Box>
+      </Paper>
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
+      )}
+
+      <Grid container spacing={3}>
+        {/* Seats Grid */}
+        <Grid item xs={12} lg={8}>
+          <Paper elevation={8} sx={{ p: 3, borderRadius: 3 }}>
+            <Typography variant="h5" gutterBottom>
+              Seats
+            </Typography>
+            <Grid container spacing={2}>
+              {seats.map((seat) => (
+                <Grid item xs={6} sm={4} md={3} key={seat.seatNumber}>
+                  <Card
+                    variant="outlined"
+                    sx={{
+                      textAlign: 'center',
+                      backgroundColor: seat.isEmpty ? 'grey.50' : 'primary.50',
+                      borderColor: seat.isEmpty ? 'grey.300' : 'primary.main',
+                      borderWidth: 2,
+                    }}
+                  >
+                    <CardContent>
+                      <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                        Seat {seat.seatNumber}
+                      </Typography>
+                      {seat.player ? (
+                        <Box>
+                          <Avatar
+                            sx={{
+                              width: 40,
+                              height: 40,
+                              mx: 'auto',
+                              mb: 1,
+                              backgroundColor: seat.player.color,
+                              border: 2,
+                              borderColor: 'white',
+                            }}
                           >
-                            Kick
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="text-gray-400">
-                        <div className="w-8 h-8 rounded-full mx-auto mb-2 border-2 border-dashed border-gray-300" />
-                        <div>Empty</div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-              
-              {/* Host Controls */}
-              {isHost && !lobby.isGameStarted && (
-                <div className="mt-6 flex gap-2">
-                  <button
-                    onClick={handleAddSeat}
-                    disabled={lobby.maxSeats >= 10}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
-                  >
-                    Add Seat
-                  </button>
-                  <button
-                    onClick={handleRemoveSeat}
-                    disabled={lobby.maxSeats <= 2}
-                    className="px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700 disabled:bg-gray-400"
-                  >
-                    Remove Seat
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+                            {seat.player.name.charAt(0).toUpperCase()}
+                          </Avatar>
+                          <Typography variant="subtitle1" fontWeight="medium">
+                            {seat.player.name}
+                          </Typography>
+                          <Box mt={1}>
+                            {seat.player.isReady ? (
+                              <Chip
+                                icon={<ReadyIcon />}
+                                label="Ready"
+                                color="success"
+                                size="small"
+                              />
+                            ) : (
+                              <Chip
+                                icon={<NotReadyIcon />}
+                                label="Not Ready"
+                                color="default"
+                                size="small"
+                              />
+                            )}
+                          </Box>
+                          {isHost && seat.player.seatNumber !== 1 && (
+                            <Button
+                              size="small"
+                              color="error"
+                              startIcon={<KickIcon />}
+                              onClick={() => handleKickPlayer(seat.player!.id)}
+                              sx={{ mt: 1 }}
+                            >
+                              Kick
+                            </Button>
+                          )}
+                        </Box>
+                      ) : (
+                        <Box>
+                          <Avatar
+                            sx={{
+                              width: 40,
+                              height: 40,
+                              mx: 'auto',
+                              mb: 1,
+                              border: 2,
+                              borderStyle: 'dashed',
+                              borderColor: 'grey.300',
+                              backgroundColor: 'transparent',
+                            }}
+                          />
+                          <Typography variant="body2" color="text.secondary">
+                            Empty
+                          </Typography>
+                        </Box>
+                      )}
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
+            </Grid>
+            
+            {/* Host Controls */}
+            {isHost && !lobby.isGameStarted && (
+              <Box mt={3} display="flex" gap={2}>
+                <Button
+                  variant="outlined"
+                  startIcon={<AddIcon />}
+                  onClick={handleAddSeat}
+                  disabled={lobby.maxSeats >= 10}
+                >
+                  Add Seat
+                </Button>
+                <Button
+                  variant="outlined"
+                  color="warning"
+                  startIcon={<RemoveIcon />}
+                  onClick={handleRemoveSeat}
+                  disabled={lobby.maxSeats <= 2}
+                >
+                  Remove Seat
+                </Button>
+              </Box>
+            )}
+          </Paper>
+        </Grid>
 
-          {/* Player Info & Controls */}
-          <div className="space-y-6">
+        {/* Player Info & Controls */}
+        <Grid item xs={12} lg={4}>
+          <Stack spacing={3}>
             {/* Current Player Info */}
             {currentPlayer && (
-              <div className="bg-white rounded-lg shadow-2xl p-6">
-                <h2 className="text-2xl font-bold text-gray-800 mb-4">Your Player</h2>
-                <div className="space-y-4">
+              <Paper elevation={8} sx={{ p: 3, borderRadius: 3 }}>
+                <Typography variant="h6" gutterBottom>
+                  Your Player
+                </Typography>
+                <Stack spacing={3}>
                   {/* Player Display */}
-                  <div className="flex items-center gap-4">
-                    <div
-                      className="w-12 h-12 rounded-full border-2 border-white shadow-md"
-                      style={{ backgroundColor: currentPlayer.color }}
-                    />
-                    <div>
-                      <div className="font-medium text-gray-800">{currentPlayer.name}</div>
-                      <div className="text-sm text-gray-600">Seat {currentPlayer.seatNumber}</div>
-                    </div>
-                  </div>
+                  <Box display="flex" alignItems="center" gap={2}>
+                    <Avatar
+                      sx={{
+                        width: 60,
+                        height: 60,
+                        backgroundColor: currentPlayer.color,
+                        border: 2,
+                        borderColor: 'white',
+                      }}
+                    >
+                      {currentPlayer.name.charAt(0).toUpperCase()}
+                    </Avatar>
+                    <Box>
+                      <Typography variant="h6">{currentPlayer.name}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Seat {currentPlayer.seatNumber}
+                      </Typography>
+                    </Box>
+                  </Box>
 
                   {/* Ready Status */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={handleReadyToggle}
-                      className={`px-4 py-2 rounded-md font-medium ${
-                        currentPlayer.isReady
-                          ? 'bg-green-600 text-white hover:bg-green-700'
-                          : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-                      }`}
-                    >
-                      {currentPlayer.isReady ? 'Ready ✓' : 'Not Ready'}
-                    </button>
-                  </div>
+                  <Button
+                    variant={currentPlayer.isReady ? "contained" : "outlined"}
+                    color={currentPlayer.isReady ? "success" : "default"}
+                    startIcon={currentPlayer.isReady ? <ReadyIcon /> : <NotReadyIcon />}
+                    onClick={handleReadyToggle}
+                    fullWidth
+                    size="large"
+                  >
+                    {currentPlayer.isReady ? 'Ready' : 'Not Ready'}
+                  </Button>
+
+                  <Divider />
 
                   {/* Edit Name */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Box>
+                    <Typography variant="subtitle2" gutterBottom>
                       Name
-                    </label>
+                    </Typography>
                     {isEditingName ? (
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
+                      <Stack spacing={2}>
+                        <TextField
+                          fullWidth
                           value={newName}
                           onChange={(e) => setNewName(e.target.value)}
-                          className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                           placeholder="Enter new name"
+                          variant="outlined"
+                          size="small"
                         />
-                        <button
-                          onClick={handleNameUpdate}
-                          className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
-                        >
-                          Save
-                        </button>
-                        <button
-                          onClick={() => {
-                            setIsEditingName(false);
-                            setNewName('');
-                          }}
-                          className="px-3 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<SaveIcon />}
+                            onClick={handleNameUpdate}
+                            size="small"
+                          >
+                            Save
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            startIcon={<CancelIcon />}
+                            onClick={() => {
+                              setIsEditingName(false);
+                              setNewName('');
+                            }}
+                            size="small"
+                          >
+                            Cancel
+                          </Button>
+                        </Stack>
+                      </Stack>
                     ) : (
-                      <div className="flex gap-2">
-                        <span className="flex-1 px-3 py-2 bg-gray-100 rounded-md">
-                          {currentPlayer.name}
-                        </span>
-                        <button
+                      <Stack direction="row" spacing={1}>
+                        <TextField
+                          fullWidth
+                          value={currentPlayer.name}
+                          InputProps={{ readOnly: true }}
+                          variant="outlined"
+                          size="small"
+                        />
+                        <Button
+                          variant="outlined"
+                          startIcon={<EditIcon />}
                           onClick={() => {
                             setIsEditingName(true);
                             setNewName(currentPlayer.name);
                           }}
-                          className="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                          size="small"
                         >
                           Edit
-                        </button>
-                      </div>
+                        </Button>
+                      </Stack>
                     )}
-                  </div>
+                  </Box>
 
                   {/* Edit Color */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <Box>
+                    <Typography variant="subtitle2" gutterBottom>
                       Color
-                    </label>
+                    </Typography>
                     {isEditingColor ? (
-                      <div>
-                        <div className="grid grid-cols-5 gap-2 mb-2">
+                      <Stack spacing={2}>
+                        <Grid container spacing={1}>
                           {PRESET_COLORS.map((color) => (
-                            <button
-                              key={color}
-                              onClick={() => setSelectedColor(color)}
-                              className={`w-8 h-8 rounded-full border-2 ${
-                                selectedColor === color ? 'border-gray-800' : 'border-gray-300'
-                              }`}
-                              style={{ backgroundColor: color }}
-                            />
+                            <Grid item key={color}>
+                              <Tooltip title={color}>
+                                <IconButton
+                                  onClick={() => setSelectedColor(color)}
+                                  sx={{
+                                    width: 32,
+                                    height: 32,
+                                    backgroundColor: color,
+                                    border: selectedColor === color ? 3 : 1,
+                                    borderColor: selectedColor === color ? 'primary.main' : 'grey.300',
+                                    '&:hover': {
+                                      backgroundColor: color,
+                                      opacity: 0.8,
+                                    },
+                                  }}
+                                />
+                              </Tooltip>
+                            </Grid>
                           ))}
-                        </div>
-                        <div className="flex gap-2">
-                          <button
+                        </Grid>
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            variant="contained"
+                            color="success"
+                            startIcon={<SaveIcon />}
                             onClick={handleColorUpdate}
                             disabled={!selectedColor}
-                            className="px-3 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-gray-400"
+                            size="small"
                           >
                             Save
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="outlined"
+                            startIcon={<CancelIcon />}
                             onClick={() => {
                               setIsEditingColor(false);
                               setSelectedColor('');
                             }}
-                            className="px-3 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
+                            size="small"
                           >
                             Cancel
-                          </button>
-                        </div>
-                      </div>
+                          </Button>
+                        </Stack>
+                      </Stack>
                     ) : (
-                      <div className="flex gap-2">
-                        <div
-                          className="w-8 h-8 rounded-full border-2 border-gray-300"
-                          style={{ backgroundColor: currentPlayer.color }}
+                      <Stack direction="row" spacing={1} alignItems="center">
+                        <Avatar
+                          sx={{
+                            width: 32,
+                            height: 32,
+                            backgroundColor: currentPlayer.color,
+                          }}
                         />
-                        <button
+                        <Button
+                          variant="outlined"
+                          startIcon={<PaletteIcon />}
                           onClick={() => setIsEditingColor(true)}
-                          className="px-3 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                          size="small"
                         >
                           Change
-                        </button>
-                      </div>
+                        </Button>
+                      </Stack>
                     )}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Stack>
+              </Paper>
             )}
 
             {/* Game Settings (Host Only) */}
             {isHost && !lobby.isGameStarted && (
-              <div className="bg-white rounded-lg shadow-2xl p-6">
-                <h2 className="text-2xl font-bold text-gray-800 mb-4">Game Settings</h2>
+              <Paper elevation={8} sx={{ p: 3, borderRadius: 3 }}>
+                <Typography variant="h6" gutterBottom>
+                  Game Settings
+                </Typography>
                 {isEditingSettings ? (
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Total Time (minutes)
-                      </label>
-                      <input
-                        type="number"
+                  <Stack spacing={3}>
+                    <FormControl fullWidth>
+                      <InputLabel>Total Time (minutes)</InputLabel>
+                      <Select
                         value={gameSettings.totalTimeMinutes}
+                        label="Total Time (minutes)"
                         onChange={(e) => setGameSettings({
                           ...gameSettings,
-                          totalTimeMinutes: parseInt(e.target.value) || 10
+                          totalTimeMinutes: parseInt(e.target.value as string)
                         })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        min="1"
-                        max="60"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2">
-                        Time Increment (seconds)
-                      </label>
-                      <input
-                        type="number"
+                      >
+                        {Array.from({ length: 60 }, (_, i) => i + 1).map((num) => (
+                          <MenuItem key={num} value={num}>
+                            {num} minutes
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <FormControl fullWidth>
+                      <InputLabel>Time Increment (seconds)</InputLabel>
+                      <Select
                         value={gameSettings.timeIncrementSeconds}
+                        label="Time Increment (seconds)"
                         onChange={(e) => setGameSettings({
                           ...gameSettings,
-                          timeIncrementSeconds: parseInt(e.target.value) || 30
+                          timeIncrementSeconds: parseInt(e.target.value as string)
                         })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        min="0"
-                        max="300"
-                      />
-                    </div>
-                    <div className="flex gap-2">
-                      <button
+                      >
+                        {[0, 5, 10, 15, 30, 45, 60, 90, 120, 180, 300].map((num) => (
+                          <MenuItem key={num} value={num}>
+                            {num} seconds
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <Stack direction="row" spacing={1}>
+                      <Button
+                        variant="contained"
+                        color="success"
+                        startIcon={<SaveIcon />}
                         onClick={async () => {
                           try {
                             await lobbyApi.updateGameSettings(lobby.id, hostId, gameSettings);
@@ -570,11 +726,13 @@ const LobbyPage: React.FC = () => {
                             setError('Failed to update settings');
                           }
                         }}
-                        className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
+                        size="small"
                       >
                         Save
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="outlined"
+                        startIcon={<CancelIcon />}
                         onClick={() => {
                           setIsEditingSettings(false);
                           setGameSettings({
@@ -582,40 +740,46 @@ const LobbyPage: React.FC = () => {
                             timeIncrementSeconds: lobby.timeIncrementSeconds
                           });
                         }}
-                        className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
+                        size="small"
                       >
                         Cancel
-                      </button>
-                    </div>
-                  </div>
+                      </Button>
+                    </Stack>
+                  </Stack>
                 ) : (
-                  <div className="space-y-4">
-                    <div>
-                      <div className="text-sm font-medium text-gray-700">Total Time</div>
-                      <div className="text-lg font-semibold text-gray-800">
+                  <Stack spacing={3}>
+                    <Box>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        Total Time
+                      </Typography>
+                      <Typography variant="h6">
                         {lobby.totalTimeMinutes} minutes
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-sm font-medium text-gray-700">Time Increment</div>
-                      <div className="text-lg font-semibold text-gray-800">
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="subtitle2" color="text.secondary">
+                        Time Increment
+                      </Typography>
+                      <Typography variant="h6">
                         {lobby.timeIncrementSeconds} seconds
-                      </div>
-                    </div>
-                    <button
+                      </Typography>
+                    </Box>
+                    <Button
+                      variant="outlined"
+                      startIcon={<SettingsIcon />}
                       onClick={() => setIsEditingSettings(true)}
-                      className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                      fullWidth
                     >
                       Edit Settings
-                    </button>
-                  </div>
+                    </Button>
+                  </Stack>
                 )}
-              </div>
+              </Paper>
             )}
-          </div>
-        </div>
-      </div>
-    </div>
+          </Stack>
+        </Grid>
+      </Grid>
+    </Container>
   );
 };
 

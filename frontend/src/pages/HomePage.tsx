@@ -1,5 +1,33 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Container,
+  Paper,
+  Typography,
+  TextField,
+  Button,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Box,
+  Alert,
+  Divider,
+  Stack,
+  CircularProgress,
+  Card,
+  CardContent,
+  CardActions,
+  Grid,
+  IconButton,
+  Tooltip
+} from '@mui/material';
+import {
+  Add as AddIcon,
+  Login as LoginIcon,
+  Palette as PaletteIcon,
+  Group as GroupIcon
+} from '@mui/icons-material';
 import { lobbyApi, playerApi } from '../services/api';
 import { PRESET_COLORS } from '../types';
 
@@ -18,7 +46,6 @@ const HomePage: React.FC = () => {
 
   const handleCreateLobby = async () => {
     setError('');
-
     setIsLoading(true);
     
     try {
@@ -89,101 +116,158 @@ const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 to-purple-900 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md">
-        <h1 className="text-3xl font-bold text-center text-gray-800 mb-8">
-          Multiplayer Clock
-        </h1>
+    <Container maxWidth="sm" sx={{ py: 4 }}>
+      <Paper elevation={8} sx={{ p: 4, borderRadius: 3 }}>
+        <Box textAlign="center" mb={4}>
+          <Typography variant="h3" component="h1" gutterBottom color="primary" fontWeight="bold">
+            Multiplayer Clock
+          </Typography>
+          <Typography variant="subtitle1" color="text.secondary">
+            Create or join a lobby to start playing
+          </Typography>
+        </Box>
 
-        <div className="space-y-6">
+        <Stack spacing={4}>
           {/* Color Selection */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Preferred Color (Optional)
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {PRESET_COLORS.map((color) => (
-                <button
-                  key={color}
-                  onClick={() => setSelectedColor(color)}
-                  className={`w-8 h-8 rounded-full border-2 ${
-                    selectedColor === color ? 'border-gray-800' : 'border-gray-300'
-                  }`}
-                  style={{ backgroundColor: color }}
-                  disabled={isLoading}
-                />
-              ))}
-            </div>
-            <p className="text-xs text-gray-500 mt-1">A random color will be assigned if this one is taken</p>
-          </div>
+          <Card variant="outlined">
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={2}>
+                <PaletteIcon color="primary" />
+                <Typography variant="h6" component="h2">
+                  Preferred Color (Optional)
+                </Typography>
+              </Box>
+              <Grid container spacing={1}>
+                {PRESET_COLORS.map((color) => (
+                  <Grid item key={color}>
+                    <Tooltip title={color}>
+                      <IconButton
+                        onClick={() => setSelectedColor(color)}
+                        sx={{
+                          width: 40,
+                          height: 40,
+                          backgroundColor: color,
+                          border: selectedColor === color ? 3 : 1,
+                          borderColor: selectedColor === color ? 'primary.main' : 'grey.300',
+                          '&:hover': {
+                            backgroundColor: color,
+                            opacity: 0.8,
+                          },
+                        }}
+                        disabled={isLoading}
+                      />
+                    </Tooltip>
+                  </Grid>
+                ))}
+              </Grid>
+              <Typography variant="caption" color="text.secondary" mt={1} display="block">
+                A random color will be assigned if this one is taken
+              </Typography>
+            </CardContent>
+          </Card>
 
           {/* Create Lobby Section */}
-          <div className="border-t pt-6">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">Create Lobby</h2>
-            
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Player Limit
-              </label>
-              <select
-                value={maxSeats}
-                onChange={(e) => setMaxSeats(parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <Card variant="outlined">
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={3}>
+                <AddIcon color="primary" />
+                <Typography variant="h6" component="h2">
+                  Create Lobby
+                </Typography>
+              </Box>
+              
+              <FormControl fullWidth margin="normal">
+                <InputLabel id="max-seats-label">Player Limit</InputLabel>
+                <Select
+                  labelId="max-seats-label"
+                  value={maxSeats}
+                  label="Player Limit"
+                  onChange={(e) => setMaxSeats(parseInt(e.target.value as string))}
+                  disabled={isLoading}
+                >
+                  {Array.from({ length: 9 }, (_, i) => i + 2).map((num) => (
+                    <MenuItem key={num} value={num}>
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <GroupIcon fontSize="small" />
+                        {num} players
+                      </Box>
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </CardContent>
+            <CardActions>
+              <Button
+                fullWidth
+                variant="contained"
+                size="large"
+                onClick={handleCreateLobby}
                 disabled={isLoading}
+                startIcon={isLoading ? <CircularProgress size={20} /> : <AddIcon />}
+                sx={{ mx: 2, mb: 2 }}
               >
-                {Array.from({ length: 9 }, (_, i) => i + 2).map((num) => (
-                  <option key={num} value={num}>
-                    {num} players
-                  </option>
-                ))}
-              </select>
-            </div>
+                {isLoading ? 'Creating...' : 'Create New Lobby'}
+              </Button>
+            </CardActions>
+            <Box px={2} pb={2}>
+              <Typography variant="caption" color="text.secondary" textAlign="center" display="block">
+                You'll be assigned a random name automatically
+              </Typography>
+            </Box>
+          </Card>
 
-            <button
-              onClick={handleCreateLobby}
-              className="w-full px-6 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isLoading}
-            >
-              {isLoading ? 'Creating...' : 'Create New Lobby'}
-            </button>
-            <p className="text-xs text-gray-500 mt-2 text-center">You'll be assigned a random name automatically</p>
-          </div>
+          <Divider>
+            <Typography variant="body2" color="text.secondary">
+              OR
+            </Typography>
+          </Divider>
 
           {/* Join Lobby Section */}
-          <div className="border-t pt-6">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">Join Lobby</h2>
-            
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={lobbyCode}
-                onChange={(e) => setLobbyCode(e.target.value.toUpperCase())}
-                placeholder="Enter lobby code"
-                maxLength={6}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                disabled={isLoading}
-              />
-              <button
-                onClick={handleJoinLobby}
-                className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={isLoading}
-              >
-                {isLoading ? 'Joining...' : 'Join'}
-              </button>
-            </div>
-            <p className="text-xs text-gray-500 mt-1">Enter the 6-character lobby code</p>
-            <p className="text-xs text-gray-500 mt-1">You'll be assigned a random name automatically</p>
-          </div>
+          <Card variant="outlined">
+            <CardContent>
+              <Box display="flex" alignItems="center" gap={1} mb={3}>
+                <LoginIcon color="primary" />
+                <Typography variant="h6" component="h2">
+                  Join Lobby
+                </Typography>
+              </Box>
+              
+              <Box display="flex" gap={2} alignItems="flex-start">
+                <TextField
+                  fullWidth
+                  label="Lobby Code"
+                  placeholder="Enter 6-character code"
+                  value={lobbyCode}
+                  onChange={(e) => setLobbyCode(e.target.value.toUpperCase())}
+                  inputProps={{ maxLength: 6 }}
+                  disabled={isLoading}
+                  variant="outlined"
+                />
+                <Button
+                  variant="contained"
+                  onClick={handleJoinLobby}
+                  disabled={isLoading || !lobbyCode.trim()}
+                  startIcon={isLoading ? <CircularProgress size={20} /> : <LoginIcon />}
+                  sx={{ minWidth: 120 }}
+                >
+                  {isLoading ? 'Joining...' : 'Join'}
+                </Button>
+              </Box>
+              <Typography variant="caption" color="text.secondary" mt={1} display="block">
+                You'll be assigned a random name automatically
+              </Typography>
+            </CardContent>
+          </Card>
 
           {/* Error Message */}
           {error && (
-            <div className="text-red-600 text-sm text-center bg-red-50 p-3 rounded-md border border-red-200">
+            <Alert severity="error" sx={{ mt: 2 }}>
               {error}
-            </div>
+            </Alert>
           )}
-        </div>
-      </div>
-    </div>
+        </Stack>
+      </Paper>
+    </Container>
   );
 };
 
