@@ -7,6 +7,7 @@ export interface Player {
 }
 
 export interface Lobby {
+  players: Player[];
   id: number;
   code: string;
   hostId: number;

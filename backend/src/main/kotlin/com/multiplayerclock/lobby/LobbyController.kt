@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*
 
 @RestController
 @RequestMapping("/api/lobbies")
-@CrossOrigin(origins = ["http://localhost:5173"])
 class LobbyController(
     private val lobbyService: LobbyService,
     private val playerService: PlayerService
