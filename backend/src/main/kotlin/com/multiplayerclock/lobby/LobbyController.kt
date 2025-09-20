@@ -1,9 +1,11 @@
-package com.multiplayerclock.controller
+package com.multiplayerclock.lobby
 
 import com.multiplayerclock.lobby.Lobby
 import com.multiplayerclock.lobby.LobbyService
 import com.multiplayerclock.player.Player
 import com.multiplayerclock.player.PlayerService
+import com.multiplayerclock.player.PlayerResponse
+import com.multiplayerclock.lobby.LobbyResponse
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
@@ -29,13 +31,13 @@ class LobbyController(
         return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
     }
     
-    @PostMapping("/{lobbyId}/seats")
+    @PutMapping("/{lobbyId}/seats/add")
     fun addSeat(@PathVariable lobbyId: Long): ResponseEntity<LobbyResponse> {
         val lobby = lobbyService.addSeat(lobbyId)
         return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
     }
     
-    @DeleteMapping("/{lobbyId}/seats")
+    @PutMapping("/{lobbyId}/seats/remove")
     fun removeSeat(@PathVariable lobbyId: Long): ResponseEntity<LobbyResponse> {
         val lobby = lobbyService.removeSeat(lobbyId)
         return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
@@ -47,8 +49,8 @@ class LobbyController(
         @RequestBody request: GameSettingsRequest
     ): ResponseEntity<LobbyResponse> {
         val lobby = lobbyService.updateGameSettings(
-            lobbyId,
-            request.totalTimeMinutes,
+            lobbyId, 
+            request.totalTimeMinutes, 
             request.timeIncrementSeconds
         )
         return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
@@ -59,23 +61,11 @@ class LobbyController(
         val lobby = lobbyService.startGame(lobbyId)
         return ResponseEntity.ok(LobbyResponse.fromLobby(lobby))
     }
-    
-    @GetMapping("/{lobbyId}/players")
-    fun getPlayers(@PathVariable lobbyId: Long): ResponseEntity<List<PlayerResponse>> {
-        val players = playerService.getPlayersByLobbyId(lobbyId)
-        return ResponseEntity.ok(players.map { PlayerResponse.fromPlayer(it) })
-    }
-    
-    @DeleteMapping("/{lobbyId}")
-    fun closeLobby(@PathVariable lobbyId: Long): ResponseEntity<Void> {
-        lobbyService.closeLobby(lobbyId)
-        return ResponseEntity.ok().build()
-    }
 }
 
 data class CreateLobbyRequest(
     val hostId: Long,
-    val maxSeats: Int = 2
+    val maxSeats: Int
 )
 
 data class GameSettingsRequest(
@@ -83,46 +73,3 @@ data class GameSettingsRequest(
     val timeIncrementSeconds: Int
 )
 
-data class LobbyResponse(
-    val id: Long,
-    val code: String,
-    val hostId: Long,
-    val maxSeats: Int,
-    val isGameStarted: Boolean,
-    val totalTimeMinutes: Int,
-    val timeIncrementSeconds: Int
-) {
-    companion object {
-        fun fromLobby(lobby: Lobby): LobbyResponse {
-            return LobbyResponse(
-                id = lobby.id,
-                code = lobby.code,
-                hostId = lobby.hostId,
-                maxSeats = lobby.maxSeats,
-                isGameStarted = lobby.isGameStarted,
-                totalTimeMinutes = lobby.totalTimeMinutes,
-                timeIncrementSeconds = lobby.timeIncrementSeconds
-            )
-        }
-    }
-}
-
-data class PlayerResponse(
-    val id: Long,
-    val name: String,
-    val color: String,
-    val isReady: Boolean,
-    val seatNumber: Int
-) {
-    companion object {
-        fun fromPlayer(player: Player): PlayerResponse {
-            return PlayerResponse(
-                id = player.id,
-                name = player.name,
-                color = player.color,
-                isReady = player.isReady,
-                seatNumber = player.seatNumber
-            )
-        }
-    }
-}

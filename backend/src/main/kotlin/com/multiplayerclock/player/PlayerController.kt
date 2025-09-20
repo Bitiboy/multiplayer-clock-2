@@ -1,4 +1,4 @@
-package com.multiplayerclock.controller
+package com.multiplayerclock.player
 
 import com.multiplayerclock.player.Player
 import com.multiplayerclock.player.PlayerService

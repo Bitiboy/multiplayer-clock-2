@@ -1,6 +1,7 @@
 package com.multiplayerclock.lobby
 
 import jakarta.persistence.*
+import com.multiplayerclock.player.Player
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import java.time.LocalDateTime
@@ -34,5 +35,8 @@ data class Lobby(
     val totalTimeMinutes: Int = 10,
 
     @Column(nullable = false)
-    val timeIncrementSeconds: Int = 30
+    val timeIncrementSeconds: Int = 30,
+
+    @OneToMany(mappedBy = "lobby", cascade = [CascadeType.ALL], fetch = FetchType.LAZY)
+    val players: List<Player> = emptyList()
 )
